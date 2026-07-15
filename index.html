@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>绪光 · Focus OS</title>
+  <meta name="description" content="绪光的个人管理主页：聚焦今日事项、项目进度、日程与工作节奏。" />
+  <style>
+    :root {
+      --ink: #101828;
+      --navy: #0b1220;
+      --navy-2: #111b2e;
+      --blue: #2f6bff;
+      --blue-soft: #eaf0ff;
+      --canvas: #f4f6f9;
+      --card: #ffffff;
+      --line: #e3e7ee;
+      --muted: #697386;
+      --green: #17a673;
+      --amber: #e5a025;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--canvas); }
+    body {
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    button { font: inherit; }
+    .shell { width: 100%; min-height: 100vh; display: grid; grid-template-columns: 240px 1fr; }
+
+    aside {
+      background: var(--navy);
+      color: #fff;
+      padding: 32px 22px 26px;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 35px; }
+    .brandmark {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--blue);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(47,107,255,.35);
+    }
+    .brand strong { font-size: 16px; letter-spacing: .04em; }
+    .brand small { display: block; margin-top: 3px; color: #8090aa; font-size: 10px; letter-spacing: .12em; }
+
+    nav { display: grid; gap: 6px; }
+    .navitem {
+      border: 0; color: #8896ad; background: transparent; height: 46px; border-radius: 10px;
+      display: flex; align-items: center; gap: 13px; padding: 0 13px; cursor: pointer; text-align: left;
+      transition: .18s ease;
+    }
+    .navitem:hover { color: #fff; background: #131f34; }
+    .navitem.active { color: #fff; background: var(--navy-2); box-shadow: inset 3px 0 var(--blue); }
+    .navicon { width: 22px; color: #71819b; text-align: center; font-size: 17px; }
+    .navitem.active .navicon { color: #6e98ff; }
+
+    .aside-bottom { margin-top: auto; }
+    .rhythm-mini { padding: 17px; background: #111b2e; border: 1px solid #1c2a43; border-radius: 13px; }
+    .rhythm-mini .eyebrow { color: #7789a6; }
+    .rhythm-value { display: flex; align-items: flex-end; justify-content: space-between; margin: 10px 0 12px; }
+    .rhythm-value strong { font-size: 25px; }
+    .rhythm-value span { color: #6c7b92; font-size: 11px; }
+    .mini-track { height: 5px; border-radius: 9px; background: #263550; overflow: hidden; }
+    .mini-track i { display: block; height: 100%; width: 76%; background: var(--blue); }
+    .profile { display: flex; align-items: center; gap: 11px; margin-top: 24px; padding: 0 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #263651; color: #c8d4e7; font-size: 13px; }
+    .profile strong { display: block; font-size: 13px; }
+    .profile span { color: #70819a; font-size: 11px; }
+
+    main { padding: 36px 42px 34px; min-width: 0; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 27px; }
+    h1 { margin: 0 0 8px; font-size: 29px; line-height: 1.15; letter-spacing: -.035em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+    .header-actions { display: flex; gap: 10px; }
+    .iconbutton {
+      border: 1px solid var(--line); background: #fff; color: #485468; width: 40px; height: 40px;
+      border-radius: 11px; cursor: pointer; display: grid; place-items: center; transition: .18s ease;
+    }
+    .iconbutton:hover { border-color: #9bb5ff; color: var(--blue); transform: translateY(-1px); }
+    .primary {
+      border: 0; background: var(--blue); color: #fff; padding: 0 18px; height: 40px; border-radius: 11px;
+      font-weight: 650; cursor: pointer; box-shadow: 0 8px 20px rgba(47,107,255,.22);
+    }
+
+    .grid { display: grid; grid-template-columns: 1.35fr .92fr .76fr; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 18px rgba(16,24,40,.025); }
+    .cardhead { display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 16px; }
+    .cardhead h2 { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+    .eyebrow { font-size: 10px; text-transform: uppercase; font-weight: 750; letter-spacing: .13em; color: #8690a3; }
+    .link { border: 0; background: none; color: var(--blue); font-size: 12px; cursor: pointer; }
+
+    .focus-card {
+      grid-column: span 2; min-height: 257px; padding: 24px 26px; color: #fff;
+      background: var(--navy-2); border: 1px solid #1d2b44; position: relative; overflow: hidden;
+    }
+    .focus-card::after {
+      content: ""; position: absolute; width: 230px; height: 230px; border-radius: 50%; right: -95px; top: -120px;
+      background: rgba(47,107,255,.2); box-shadow: 0 0 0 48px rgba(47,107,255,.055);
+    }
+    .focus-top { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
+    .focus-label { display: flex; align-items: center; gap: 9px; color: #91a3c1; font-size: 11px; font-weight: 750; letter-spacing: .13em; }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: #5f8cff; box-shadow: 0 0 0 5px rgba(95,140,255,.14); }
+    .focus-time { color: #7183a1; font-size: 12px; }
+    .focus-card h2 { margin: 34px 0 18px; font-size: 26px; letter-spacing: -.035em; font-weight: 650; position: relative; z-index: 1; }
+    .focus-meta { display: flex; gap: 18px; color: #8798b4; font-size: 12px; position: relative; z-index: 1; }
+    .focus-meta b { color: #d6dfed; font-weight: 550; }
+    .focus-bottom { display: flex; align-items: center; gap: 16px; margin-top: 29px; position: relative; z-index: 1; }
+    .start {
+      border: 0; background: var(--blue); color: #fff; height: 42px; padding: 0 20px; border-radius: 10px;
+      font-weight: 650; cursor: pointer; box-shadow: 0 8px 24px rgba(47,107,255,.25);
+    }
+    .focus-progress { width: 210px; }
+    .focus-progress-label { display: flex; justify-content: space-between; color: #8192ad; font-size: 10px; margin-bottom: 7px; }
+    .dark-track { height: 5px; background: #283750; border-radius: 5px; overflow: hidden; }
+    .dark-track i { display: block; width: 40%; height: 100%; background: #6f99ff; }
+
+    .rhythm-card { padding: 21px; min-height: 257px; }
+    .rhythm-card h2 { font-size: 15px; margin: 0; }
+    .energy { display: flex; align-items: baseline; gap: 5px; margin-top: 23px; }
+    .energy strong { font-size: 42px; line-height: 1; letter-spacing: -.055em; }
+    .energy span { color: #7f899b; font-size: 12px; }
+    .bars { height: 52px; display: flex; align-items: end; gap: 5px; margin: 19px 0 17px; }
+    .bars i { flex: 1; background: #dfe6f1; border-radius: 3px 3px 1px 1px; }
+    .bars i:nth-child(4), .bars i:nth-child(5), .bars i:nth-child(6) { background: var(--blue); }
+    .rhythm-note { border-top: 1px solid var(--line); padding-top: 13px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .rhythm-note b { color: var(--green); }
+
+    .priorities { min-height: 302px; }
+    .tasks { padding: 1px 20px 15px; }
+    .task { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: start; padding: 14px 0; border-top: 1px solid #edf0f4; }
+    .check { width: 19px; height: 19px; border: 1.5px solid #c7ced9; border-radius: 6px; background: #fff; cursor: pointer; }
+    .task strong { display: block; font-size: 13px; font-weight: 600; line-height: 1.4; }
+    .task span { color: #8a94a5; font-size: 11px; }
+    .tag { border-radius: 20px; padding: 4px 8px; font-size: 9px !important; font-weight: 700; letter-spacing: .06em; color: var(--blue) !important; background: var(--blue-soft); }
+
+    .projects { min-height: 302px; }
+    .project-list { padding: 0 20px 18px; display: grid; gap: 19px; }
+    .project-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .project-top strong { font-weight: 600; }
+    .project-top span { color: #667186; font-variant-numeric: tabular-nums; }
+    .track { height: 7px; background: #edf0f5; border-radius: 8px; overflow: hidden; }
+    .track i { display: block; height: 100%; border-radius: inherit; background: var(--blue); }
+    .project:nth-child(2) .track i { background: #557385; }
+    .project:nth-child(3) .track i { background: var(--amber); }
+
+    .schedule { min-height: 302px; }
+    .events { padding: 1px 18px 15px; }
+    .event { display: grid; grid-template-columns: 48px 3px 1fr; gap: 10px; min-height: 63px; padding: 11px 0; border-top: 1px solid #edf0f4; }
+    .event time { font-size: 11px; font-weight: 650; color: #354052; }
+    .event-line { background: #d8dfeb; border-radius: 4px; }
+    .event:nth-child(1) .event-line { background: var(--blue); }
+    .event b { display: block; font-size: 12px; margin-bottom: 4px; }
+    .event span { color: #8b94a5; font-size: 10px; }
+
+    .shortcuts { grid-column: span 3; height: 135px; padding: 18px 20px; }
+    .shortcut-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 14px; }
+    .shortcut {
+      border: 1px solid #e4e8ef; background: #fbfcfd; height: 60px; border-radius: 11px;
+      padding: 0 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; text-align: left; transition: .18s ease;
+    }
+    .shortcut:hover { border-color: #9bb5ff; background: #f6f8ff; transform: translateY(-1px); }
+    .shortcut-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 9px; color: var(--blue); background: var(--blue-soft); font-weight: 750; }
+    .shortcut strong { display: block; font-size: 12px; }
+    .shortcut small { display: block; color: #939cac; margin-top: 3px; font-size: 9px; }
+
+    @media (max-width: 1100px) {
+      .shell { width: 100%; grid-template-columns: 84px 1fr; }
+      aside { padding-inline: 14px; }
+      .brand span, .navitem span:not(.navicon), .rhythm-mini, .profile div { display: none; }
+      .brand, .navitem, .profile { justify-content: center; padding-inline: 0; }
+      main { padding: 28px; }
+    }
+    @media (max-width: 720px) {
+      .shell { display: block; }
+      aside { display: none; }
+      main { padding: 22px 14px 36px; }
+      header { gap: 16px; }
+      h1 { font-size: 25px; }
+      .header-actions .iconbutton { display: none; }
+      .primary { padding-inline: 13px; white-space: nowrap; }
+      .grid { grid-template-columns: 1fr; }
+      .focus-card, .rhythm-card, .priorities, .projects, .schedule, .shortcuts { grid-column: 1; height: auto; }
+      .focus-card { min-height: 300px; }
+      .focus-card h2 { font-size: 23px; }
+      .focus-meta, .focus-bottom { flex-wrap: wrap; }
+      .focus-progress { width: 100%; }
+      .shortcut-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><div class="brandmark">F</div><span><strong>FOCUS OS</strong><small>PERSONAL SYSTEM</small></span></div>
+      <nav aria-label="主导航">
+        <button class="navitem active"><span class="navicon">⌂</span><span>今日主页</span></button>
+        <button class="navitem"><span class="navicon">✓</span><span>任务清单</span></button>
+        <button class="navitem"><span class="navicon">▦</span><span>项目进度</span></button>
+        <button class="navitem"><span class="navicon">◷</span><span>日程安排</span></button>
+        <button class="navitem"><span class="navicon">◎</span><span>目标复盘</span></button>
+      </nav>
+      <div class="aside-bottom">
+        <div class="rhythm-mini">
+          <div class="eyebrow">本周节奏</div>
+          <div class="rhythm-value"><strong>76%</strong><span>稳定上升</span></div>
+          <div class="mini-track"><i></i></div>
+        </div>
+        <div class="profile"><div class="avatar">绪</div><div><strong>绪光</strong><span>个人工作空间</span></div></div>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div><h1>早上好，绪光</h1><p class="subtitle">7月15日 周三 · 今天适合专注完成关键决策。</p></div>
+        <div class="header-actions"><button class="iconbutton" aria-label="搜索">⌕</button><button class="iconbutton" aria-label="通知">◌</button><button class="primary">＋ 新建任务</button></div>
+      </header>
+
+      <section class="grid">
+        <article class="card focus-card">
+          <div class="focus-top"><div class="focus-label"><i class="pulse"></i> TODAY'S FOCUS</div><div class="focus-time">建议专注 90 分钟</div></div>
+          <h2>完成「出行智能体」版本评审</h2>
+          <div class="focus-meta"><span>负责人 <b>绪光</b></span><span>截止 <b>今天 12:00</b></span><span>优先级 <b>P0</b></span></div>
+          <div class="focus-bottom"><button class="start">开始专注 →</button><div class="focus-progress"><div class="focus-progress-label"><span>准备进度</span><span>40%</span></div><div class="dark-track"><i></i></div></div></div>
+        </article>
+
+        <article class="card rhythm-card">
+          <div class="eyebrow">WORK RHYTHM</div><h2>今日状态</h2>
+          <div class="energy"><strong>8.2</strong><span>/ 10 精力值</span></div>
+          <div class="bars" aria-label="精力趋势"><i style="height:32%"></i><i style="height:45%"></i><i style="height:52%"></i><i style="height:68%"></i><i style="height:92%"></i><i style="height:76%"></i><i style="height:57%"></i><i style="height:42%"></i><i style="height:35%"></i></div>
+          <div class="rhythm-note"><span>深度工作 2h 20m</span><b>节奏良好</b></div>
+        </article>
+
+        <article class="card priorities">
+          <div class="cardhead"><h2>今日优先事项</h2><button class="link">查看全部</button></div>
+          <div class="tasks">
+            <div class="task"><button class="check" aria-label="完成任务"></button><div><strong>确认新版首页交互稿</strong><span>设计协作 · 11:30 前</span></div><span class="tag">P0</span></div>
+            <div class="task"><button class="check" aria-label="完成任务"></button><div><strong>补齐评审结论与行动项</strong><span>出行智能体 · 今天</span></div><span class="tag">P1</span></div>
+            <div class="task"><button class="check" aria-label="完成任务"></button><div><strong>整理下周关键数据口径</strong><span>周报 · 17:30 前</span></div><span class="tag">P1</span></div>
+          </div>
+        </article>
+
+        <article class="card projects">
+          <div class="cardhead"><h2>进行中的项目</h2><button class="link">项目看板</button></div>
+          <div class="project-list">
+            <div class="project"><div class="project-top"><strong>出行智能体</strong><span>78%</span></div><div class="track"><i style="width:78%"></i></div></div>
+            <div class="project"><div class="project-top"><strong>管理平台</strong><span>62%</span></div><div class="track"><i style="width:62%"></i></div></div>
+            <div class="project"><div class="project-top"><strong>本地新闻</strong><span>45%</span></div><div class="track"><i style="width:45%"></i></div></div>
+          </div>
+        </article>
+
+        <article class="card schedule">
+          <div class="cardhead"><h2>今日日程</h2><button class="link">日历</button></div>
+          <div class="events">
+            <div class="event"><time>10:00</time><i class="event-line"></i><div><b>产品版本评审</b><span>线上会议 · 60 分钟</span></div></div>
+            <div class="event"><time>14:00</time><i class="event-line"></i><div><b>数据指标对齐</b><span>会议室 华夏 · 45 分钟</span></div></div>
+            <div class="event"><time>16:30</time><i class="event-line"></i><div><b>团队周进展同步</b><span>线上会议 · 30 分钟</span></div></div>
+          </div>
+        </article>
+
+        <article class="card shortcuts">
+          <div class="eyebrow">QUICK ACCESS</div>
+          <div class="shortcut-row">
+            <button class="shortcut"><span class="shortcut-icon">文</span><span><strong>文档</strong><small>最近编辑 8 份</small></span></button>
+            <button class="shortcut"><span class="shortcut-icon">周</span><span><strong>周报</strong><small>本周待提交</small></span></button>
+            <button class="shortcut"><span class="shortcut-icon">数</span><span><strong>数据看板</strong><small>昨日数据已更新</small></span></button>
+            <button class="shortcut"><span class="shortcut-icon">协</span><span><strong>团队协作</strong><small>3 条新动态</small></span></button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+  <script>
+    document.querySelectorAll('.check').forEach((button) => button.addEventListener('click', () => {
+      const task = button.closest('.task');
+      const done = button.dataset.done === 'true';
+      button.dataset.done = String(!done);
+      button.textContent = done ? '' : '✓';
+      button.style.background = done ? '#fff' : '#2f6bff';
+      button.style.color = '#fff';
+      task.querySelector('strong').style.textDecoration = done ? 'none' : 'line-through';
+      task.querySelector('strong').style.color = done ? '#101828' : '#8a94a5';
+    }));
+  </script>
+</body>
+</html>
