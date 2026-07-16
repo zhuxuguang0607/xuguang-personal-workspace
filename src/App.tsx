@@ -31,6 +31,7 @@ import {
   DeleteOutlined,
   DownloadOutlined,
   EditOutlined,
+  FolderOpenOutlined,
   HomeOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
@@ -39,7 +40,7 @@ import {
   ReloadOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { ProCard, StatisticCard } from '@ant-design/pro-card';
+import { StatisticCard } from '@ant-design/pro-card';
 import dayjs, { Dayjs } from 'dayjs';
 import 'dayjs/locale/zh-cn';
 
@@ -69,7 +70,8 @@ type Task = {
   actual?: number;
 };
 
-type Project = { id: string; name: string; due?: string };
+type ProjectStatus = 'active' | 'paused' | 'completed';
+type Project = { id: string; name: string; description?: string; status?: ProjectStatus; due?: string };
 type CalendarEvent = { id: string; title: string; start: string; location?: string };
 type FocusRecord = { id: string; taskId: string; minutes: number; createdAt: string };
 type Workspace = { tasks: Task[]; projects: Project[]; events: CalendarEvent[]; focus: FocusRecord[] };
@@ -77,9 +79,8 @@ type Editor = { type: 'task' | 'project' | 'event'; id?: string } | null;
 
 const emptyWorkspace: Workspace = { tasks: [], projects: [], events: [], focus: [] };
 const routes = [
-  { path: '/today', name: '今日主页', icon: <HomeOutlined /> },
+  { path: '/today', name: '今日简报', icon: <HomeOutlined /> },
   { path: '/tasks', name: '任务清单', icon: <CheckCircleOutlined /> },
-  { path: '/projects', name: '项目进度', icon: <ProjectOutlined /> },
   { path: '/schedule', name: '日程安排', icon: <ClockCircleOutlined /> },
   { path: '/review', name: '目标复盘', icon: <AimOutlined /> },
 ];
@@ -90,7 +91,9 @@ const normalize = (raw: Partial<Workspace> = {}): Workspace => ({
   tasks: Array.isArray(raw.tasks)
     ? raw.tasks.map((task) => ({ ...task, repeat: task.repeat ?? 'none', projectId: task.projectId ?? '', estimate: task.estimate ?? 30, priority: task.priority ?? 'P1' }))
     : [],
-  projects: Array.isArray(raw.projects) ? raw.projects : [],
+  projects: Array.isArray(raw.projects)
+    ? raw.projects.map((project) => ({ ...project, description: project.description ?? '', status: project.status ?? 'active' }))
+    : [],
   events: Array.isArray(raw.events) ? raw.events : [],
   focus: Array.isArray(raw.focus) ? raw.focus : [],
 });
@@ -114,6 +117,7 @@ function XuguangOS() {
   const [pathname, setPathname] = useState('/today');
   const [siderCollapsed, setSiderCollapsed] = useState(() => window.innerWidth < 992);
   const [taskTab, setTaskTab] = useState<'pending' | 'completed'>('pending');
+  const [projectFilter, setProjectFilter] = useState('all');
   const [editor, setEditor] = useState<Editor>(null);
   const [activeTimer, setActiveTimer] = useState<{ taskId: string; startedAt: number } | null>(null);
   const [timerTick, setTimerTick] = useState(Date.now());
@@ -169,7 +173,12 @@ function XuguangOS() {
       });
     } else if (type === 'project') {
       const project = item as Project | undefined;
-      form.setFieldsValue({ name: project?.name, due: project?.due ? dayjs(project.due) : undefined });
+      form.setFieldsValue({
+        name: project?.name,
+        description: project?.description,
+        status: project?.status || 'active',
+        due: project?.due ? dayjs(project.due) : undefined,
+      });
     } else {
       const event = item as CalendarEvent | undefined;
       form.setFieldsValue({
@@ -206,7 +215,12 @@ function XuguangOS() {
         };
       }
       if (editor.type === 'project') {
-        const projectValues = { name: String(values.name), due: (values.due as Dayjs | undefined)?.format('YYYY-MM-DD') };
+        const projectValues = {
+          name: String(values.name),
+          description: String(values.description || ''),
+          status: values.status as ProjectStatus,
+          due: (values.due as Dayjs | undefined)?.format('YYYY-MM-DD'),
+        };
         return {
           ...current,
           projects: editor.id
@@ -298,15 +312,17 @@ function XuguangOS() {
     }
   };
 
-  const headerExtra = [
-    <Button key="backup" icon={<DownloadOutlined />} onClick={exportBackup}>备份</Button>,
-    <Button key="new" type="primary" icon={<PlusOutlined />} onClick={() => openEditor('task')}>新建任务</Button>,
-  ];
+  const headerExtra = pathname === '/projects'
+    ? [
+        <Button key="tasks" onClick={() => setPathname('/tasks')}>返回任务</Button>,
+        <Button key="new-project" type="primary" icon={<PlusOutlined />} onClick={() => openEditor('project')}>新建项目</Button>,
+      ]
+    : [<Button key="new" type="primary" icon={<PlusOutlined />} onClick={() => openEditor('task')}>新建任务</Button>];
 
   const pageCopy: Record<string, { title: string; subtitle: string }> = {
-    '/today': { title: '早上好，绪光', subtitle: '从最重要的一件事开始。' },
-    '/tasks': { title: '任务清单', subtitle: '在待完成与已完成之间保持清晰。' },
-    '/projects': { title: '项目进度', subtitle: '用任务完成度反映真实进展。' },
+    '/today': { title: '今日工作简报', subtitle: '聚焦关键任务，用真实数据推进成果。' },
+    '/tasks': { title: '任务中心', subtitle: '任务是唯一执行入口，项目只负责归类。' },
+    '/projects': { title: '项目管理', subtitle: '维护任务的项目归属与基本信息。' },
     '/schedule': { title: '日程安排', subtitle: '让任务和时间真正对齐。' },
     '/review': { title: '目标复盘', subtitle: '只回顾真实发生的工作。' },
   };
@@ -339,10 +355,11 @@ function XuguangOS() {
           title={
             <Flex align="center" gap={8} wrap>
               <Text strong delete={task.done}>{task.title}</Text>
+              <Tag className="project-tag" icon={<FolderOpenOutlined />} color={task.projectId ? 'cyan' : 'default'}>{projectName(task.projectId)}</Tag>
               <Tag color={task.priority === 'P0' ? 'red' : task.priority === 'P1' ? 'blue' : 'default'}>{task.priority}</Tag>
             </Flex>
           }
-          description={`${projectName(task.projectId)} · ${task.estimate} 分钟${task.repeat !== 'none' ? ` · ${task.repeat === 'daily' ? '每天' : '每周'}重复` : ''}${task.completedAt ? ` · 完成于 ${dayjs(task.completedAt).format('YYYY/M/D')}` : ''}`}
+          description={`${task.due ? `${dayjs(task.due).format('M月D日')}截止 · ` : ''}${task.estimate} 分钟${task.repeat !== 'none' ? ` · ${task.repeat === 'daily' ? '每天' : '每周'}重复` : ''}${task.completedAt ? ` · 完成于 ${dayjs(task.completedAt).format('YYYY/M/D')}` : ''}`}
         />
       </List.Item>
     );
@@ -370,7 +387,7 @@ function XuguangOS() {
           }}
         >
           <Form.Item name="title" rules={[{ required: true }]} className="quick-title">
-            <Input variant="borderless" prefix={<PlusOutlined />} placeholder="快速添加今天要完成的事…" />
+            <Input variant="borderless" prefix={<PlusOutlined />} placeholder="新增任务，立即纳入今日执行清单…" />
           </Form.Item>
           <Form.Item name="projectId" initialValue=""><Select variant="borderless" options={[{ value: '', label: '无项目' }, ...data.projects.map((p) => ({ value: p.id, label: p.name }))]} /></Form.Item>
           <Form.Item name="priority" initialValue="P1"><Select variant="borderless" options={['P0', 'P1', 'P2'].map((value) => ({ value }))} /></Form.Item>
@@ -380,7 +397,7 @@ function XuguangOS() {
 
       <div className="focus-grid">
         <Card className="focus-card" variant="borderless">
-          <Flex justify="space-between"><Text className="eyebrow">TODAY'S FOCUS</Text><Text className="focus-suggest">建议专注 {focusTask?.estimate || 30} 分钟</Text></Flex>
+          <Flex justify="space-between"><Text className="eyebrow">01 / TODAY'S PRIORITY</Text><Text className="focus-suggest">建议专注 {focusTask?.estimate || 30} 分钟</Text></Flex>
           {focusTask ? (
             <>
               <div className="focus-title-row">
@@ -395,6 +412,7 @@ function XuguangOS() {
                 </Button>
               </div>
               <Space size="large" wrap className="focus-meta">
+                <Text>项目 <strong>{projectName(focusTask.projectId)}</strong></Text>
                 <Text>截止 <strong>{focusTask.due || '今天'}</strong></Text>
                 <Text>优先级 <strong>{focusTask.priority}</strong></Text>
                 <Text>已投入 <strong>{focusTask.actual || 0} 分钟</strong></Text>
@@ -409,8 +427,8 @@ function XuguangOS() {
           )}
         </Card>
         <Card className="stats-card">
-          <Text className="eyebrow dark">ACTUAL DATA</Text>
-          <Title level={4}>真实工作记录</Title>
+          <Text className="eyebrow dark">02 / WEEKLY SNAPSHOT</Text>
+          <Title level={4}>本周执行概览</Title>
           <StatisticCard.Group direction="row">
             <StatisticCard statistic={{ title: '本周完成', value: weeklyCompleted.length }} />
             <StatisticCard statistic={{ title: '专注分钟', value: focusMinutes }} />
@@ -419,43 +437,44 @@ function XuguangOS() {
         </Card>
       </div>
 
-      <div className="dashboard-grid">
-        <Card title="今日待完成" extra={<Button type="link" onClick={() => setPathname('/tasks')}>查看全部</Button>}>
-          {todayTasks.length ? <List dataSource={todayTasks.slice(0, 4)} renderItem={taskRow} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="今天暂无待办" />}
+      <div className="execution-grid">
+        <Card title="03 / 今日任务" extra={<Space><Button type="link" onClick={() => setPathname('/projects')}>管理项目</Button><Button type="link" onClick={() => setPathname('/tasks')}>全部任务</Button></Space>}>
+          {todayTasks.length ? <List dataSource={todayTasks.slice(0, 6)} renderItem={taskRow} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="今日任务已清空" />}
         </Card>
-        <Card title="进行中的项目" extra={<Button type="link" onClick={() => setPathname('/projects')}>项目看板</Button>}>
-          {data.projects.length ? data.projects.slice(0, 3).map((project) => <ProjectLine key={project.id} project={project} tasks={data.tasks} />) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有项目" />}
-        </Card>
-        <Card title="今日日程" extra={<Button type="link" onClick={() => setPathname('/schedule')}>日历</Button>}>
+        <Card title="04 / 今日日程" extra={<Button type="link" onClick={() => setPathname('/schedule')}>查看日历</Button>}>
           {todayEvents.length ? <List dataSource={todayEvents} renderItem={(event) => <List.Item><List.Item.Meta title={event.title} description={`${dayjs(event.start).format('HH:mm')} · ${event.location || '未设置地点'}`} /></List.Item>} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无日程" />}
         </Card>
       </div>
-
-      <ProCard className="progress-strip" title={<Text className="eyebrow dark">REAL PROGRESS</Text>} gutter={12} wrap>
-        <StatisticCard statistic={{ title: '待完成', value: pending.length }} />
-        <StatisticCard statistic={{ title: '已完成', value: completed.length }} />
-        <StatisticCard statistic={{ title: '进行中项目', value: data.projects.length }} />
-        <StatisticCard statistic={{ title: '今日日程', value: todayEvents.length }} />
-      </ProCard>
     </>
   );
 
+  const filteredPending = projectFilter === 'all' ? pending : pending.filter((task) => task.projectId === projectFilter);
+  const filteredCompleted = projectFilter === 'all' ? completed : completed.filter((task) => task.projectId === projectFilter);
+
   const TasksPage = () => (
-    <Card className="page-card" title="任务清单">
+    <Card className="page-card" title="任务中心" extra={<Button icon={<ProjectOutlined />} onClick={() => setPathname('/projects')}>管理项目</Button>}>
       <Tabs
         className="left-tabs"
         activeKey={taskTab}
         onChange={(key) => setTaskTab(key as typeof taskTab)}
+        tabBarExtraContent={
+          <Select
+            className="project-filter"
+            value={projectFilter}
+            onChange={setProjectFilter}
+            options={[{ value: 'all', label: '全部项目' }, { value: '', label: '收件箱' }, ...data.projects.map((project) => ({ value: project.id, label: project.name }))]}
+          />
+        }
         items={[
-          { key: 'pending', label: `待完成 ${pending.length}`, children: pending.length ? <List dataSource={pending} renderItem={taskRow} /> : <Empty description="没有待完成任务" /> },
-          { key: 'completed', label: `已完成 ${completed.length}`, children: completed.length ? <List dataSource={completed} renderItem={taskRow} /> : <Empty description="还没有已完成任务" /> },
+          { key: 'pending', label: `待完成 ${filteredPending.length}`, children: filteredPending.length ? <List dataSource={filteredPending} renderItem={taskRow} /> : <Empty description="当前项目没有待完成任务" /> },
+          { key: 'completed', label: `已完成 ${filteredCompleted.length}`, children: filteredCompleted.length ? <List dataSource={filteredCompleted} renderItem={taskRow} /> : <Empty description="当前项目还没有已完成任务" /> },
         ]}
       />
     </Card>
   );
 
   const ProjectsPage = () => (
-    <Card className="page-card" title="项目进度" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor('project')}>新建项目</Button>}>
+    <Card className="page-card" title="项目资料" extra={<Text type="secondary">项目服务于任务归类，不单独执行</Text>}>
       {data.projects.length ? (
         <div className="project-grid">
           {data.projects.map((project) => {
@@ -463,7 +482,8 @@ function XuguangOS() {
             const done = tasks.filter((task) => task.done).length;
             const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
             return (
-              <Card key={project.id} className="project-card" title={project.name} extra={<Space><Button type="text" icon={<EditOutlined />} onClick={() => openEditor('project', project.id)} /><Popconfirm title="删除项目？任务会移至收件箱" onConfirm={() => removeProject(project.id)}><Button type="text" danger icon={<DeleteOutlined />} /></Popconfirm></Space>}>
+              <Card key={project.id} className="project-card" title={<Space><span>{project.name}</span><Tag color={project.status === 'active' ? 'blue' : project.status === 'completed' ? 'green' : 'default'}>{project.status === 'active' ? '进行中' : project.status === 'completed' ? '已完成' : '已暂停'}</Tag></Space>} extra={<Space><Button type="text" icon={<EditOutlined />} onClick={() => openEditor('project', project.id)} /><Popconfirm title="删除项目？任务会移至收件箱" onConfirm={() => removeProject(project.id)}><Button type="text" danger icon={<DeleteOutlined />} /></Popconfirm></Space>}>
+                <Text className="project-description" type="secondary">{project.description || '暂无项目说明'}</Text>
                 <Text type="secondary">{done} / {tasks.length} 项任务完成</Text>
                 <Progress percent={percent} showInfo={false} />
                 <Text>{percent}%{project.due ? ` · ${project.due} 截止` : ''}</Text>
@@ -557,7 +577,7 @@ function XuguangOS() {
               <Form.Item name="repeat" label="重复"><Select options={[{ value: 'none', label: '不重复' }, { value: 'daily', label: '每天重复' }, { value: 'weekly', label: '每周重复' }]} /></Form.Item>
             </>
           ) : editor?.type === 'project' ? (
-            <><Form.Item name="name" label="项目名称" rules={[{ required: true }]}><Input /></Form.Item><Form.Item name="due" label="截止日期"><DatePicker /></Form.Item></>
+            <><Form.Item name="name" label="项目名称" rules={[{ required: true }]}><Input /></Form.Item><Form.Item name="description" label="项目说明"><Input.TextArea rows={3} placeholder="说明项目目标或边界" /></Form.Item><div className="form-grid"><Form.Item name="status" label="状态"><Select options={[{ value: 'active', label: '进行中' }, { value: 'paused', label: '已暂停' }, { value: 'completed', label: '已完成' }]} /></Form.Item><Form.Item name="due" label="截止日期"><DatePicker /></Form.Item></div></>
           ) : (
             <><Form.Item name="title" label="日程名称" rules={[{ required: true }]}><Input /></Form.Item><div className="form-grid"><Form.Item name="date" label="日期" rules={[{ required: true }]}><DatePicker /></Form.Item><Form.Item name="time" label="时间" rules={[{ required: true }]}><TimePicker format="HH:mm" /></Form.Item></div><Form.Item name="location" label="地点"><Input /></Form.Item></>
           )}
@@ -566,13 +586,6 @@ function XuguangOS() {
       <input ref={importInput} hidden type="file" accept="application/json,.json" onChange={(event) => importBackup(event.target.files?.[0])} />
     </>
   );
-}
-
-function ProjectLine({ project, tasks }: { project: Project; tasks: Task[] }) {
-  const projectTasks = tasks.filter((task) => task.projectId === project.id);
-  const completed = projectTasks.filter((task) => task.done).length;
-  const percent = projectTasks.length ? Math.round((completed / projectTasks.length) * 100) : 0;
-  return <div className="project-line"><Flex justify="space-between"><Text strong>{project.name}</Text><Text>{percent}%</Text></Flex><Progress percent={percent} showInfo={false} /></div>;
 }
 
 function Brand() {

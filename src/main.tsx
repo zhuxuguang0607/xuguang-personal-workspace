@@ -11,20 +11,21 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       locale={zhCN}
       theme={{
         token: {
-          colorPrimary: '#0a84ff',
-          colorInfo: '#0a84ff',
-          colorBgLayout: '#f5f5f7',
-          colorText: '#111318',
-          colorTextSecondary: '#6e737d',
-          colorBorder: 'rgba(17, 24, 39, 0.10)',
-          borderRadius: 12,
-          borderRadiusLG: 20,
+          colorPrimary: '#2251ff',
+          colorInfo: '#2251ff',
+          colorSuccess: '#177b57',
+          colorBgLayout: '#f3f4f6',
+          colorText: '#051c2c',
+          colorTextSecondary: '#66717d',
+          colorBorder: '#d8dde5',
+          borderRadius: 4,
+          borderRadiusLG: 6,
           fontFamily: "'SF Pro Display', Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif",
         },
         components: {
           Card: { headerFontSize: 16 },
           Button: { controlHeight: 38 },
-          Tabs: { itemSelectedColor: '#0a84ff', inkBarColor: '#0a84ff' },
+          Tabs: { itemSelectedColor: '#2251ff', inkBarColor: '#2251ff' },
         },
       }}
     >
